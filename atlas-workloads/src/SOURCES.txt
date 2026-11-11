@@ -1,0 +1,43 @@
+Source code for every ELF in this folder (2026-11-11). All builds: PBUS 100 MHz, scratchpad 0x0800_0000
+only, console on UART0.
+
+WRITTEN BY US (Jonathan Lin, Penguin bring-up)
+  shmoo/shmoo.c                          shmoo loop wrapper (shmoo/*.elf main(); loop control, PASS/FAIL)
+  shmoo/build.sh                         relinks the unchanged Saturn test objects with shmoo.c
+                                         (objcopy renames main/printf/puts/putchar/exit; see header)
+  baremetal-ide/penguin26-scratchpad.ld  linker script: everything in the 64 KiB scratchpad; derived from
+                                         Baremetal-IDE platform/penguin26/penguin26.ld
+  baremetal-ide/penguin26-CMakeLists.diff  newlib-nano for LINKER=scratchpad builds (fits 32 tests, not 20)
+  zephyr/scratchpad-uart0-100mhz.overlay devicetree: RAM = scratchpad, console = UART0, timebase 100 kHz
+  zephyr/uart0.conf                      Kconfig: SiFive UART0 driver on, HTIF console off
+  zephyr/shell/                          zephyr-shell-uart0.elf: empty main() + prj.conf (Zephyr's shell,
+                                         serial backend in polling mode, trimmed to fit)
+  zephyr/clock-100mhz.conf               Kconfig: mtime 100 kHz x divider 1000 = 100 MHz PBUS
+
+UPSTREAM, COPIED UNCHANGED (for reading; build from the repos)
+  saturn-benchmarks/                     ucb-ee194-tapeout/saturn-vectors @ de04946ac1ce (benchmarks/):
+                                         common/, env/, and each test in saturn/ and shmoo/
+                                         (shmoo-vec-X.elf = saturn-benchmarks/vec-X + shmoo.c)
+  baremetal-ide/hello_world/             ucb-ee194-tapeout/Baremetal-IDE @ dd12cdf, penguin26-tests/hello_world
+  baremetal-ide/saturn_compat.c          same repo, penguin26-bmarks/common/saturn_compat.c (setStats,
+                                         printstr, trap -> exit(1337) for the Saturn tests)
+  zephyr/hello_world/                    Zephyr samples/hello_world, fork commit 852bb170cc5
+  Board + SoC support for the Zephyr ELF: pandabon/zephyr-penguin (board chipyard_penguin/penguin).
+  OpenOCD config: platform/atlas/atlas.cfg of this repo.
+
+HOW THE ELFs WERE BUILT
+  Toolchains: Baremetal-IDE: riscv64-unknown-elf-gcc 13.2.0 (chipyard riscv-tools);
+              Zephyr: Zephyr SDK 1.0-beta1 (riscv64-zephyr-elf, GCC 14).
+  Baremetal-IDE (dd12cdf + penguin26-scratchpad.ld + the diff), from its root:
+    cmake -S . -B build/scratchpad-100mhz -D CMAKE_TOOLCHAIN_FILE=./riscv-gcc.cmake -D CHIP=penguin26 \
+          -D PLATFORM=CHIP -D LINKER=scratchpad -D RVV_TYPE=2 \
+          -D "CMAKE_C_FLAGS=-DSYS_CLK_FREQ=100000000 -DMTIME_FREQ=100000" \
+          -D "CMAKE_CXX_FLAGS=-DSYS_CLK_FREQ=100000000 -DMTIME_FREQ=100000" \
+          -D SATURN_BENCH_DIR=<saturn-vectors>/benchmarks
+    cmake --build build/scratchpad-100mhz --target saturn-bmarks hello_world -- -k 0
+    (tests that do not fit 64 KiB fail to link; -k 0 keeps going)
+  Shmoo: BAREMETAL_IDE_BUILD=<that build dir> shmoo/build.sh <out> 200000000 vec-sgemm-v2 vec-softmax vec-log vec-mx-fma
+  Zephyr, from the west workspace:
+    west build -p -b chipyard_penguin/penguin zephyr/samples/hello_world -- \
+      -DDTC_OVERLAY_FILE=scratchpad-uart0-100mhz.overlay "-DEXTRA_CONF_FILE=uart0.conf;clock-100mhz.conf"
+    Shell: same, with zephyr/shell instead of zephyr/samples/hello_world.

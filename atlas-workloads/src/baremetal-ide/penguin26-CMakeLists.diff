@@ -1,0 +1,18 @@
+diff --git a/platform/penguin26/CMakeLists.txt b/platform/penguin26/CMakeLists.txt
+index c5d6e34..fae6e96 100644
+--- a/platform/penguin26/CMakeLists.txt
++++ b/platform/penguin26/CMakeLists.txt
+@@ -24,6 +24,13 @@ else()
+   target_link_options(chip-config PUBLIC -Wl,--wrap=main)
+ endif()
+ 
++# Scratchpad-only builds (LINKER=scratchpad, penguin26-scratchpad.ld) must fit code + data + stack in the
++# 64 KiB MBUS scratchpad. Full newlib printf alone is ~30 KiB there, so link newlib-nano instead,
++# keeping float printf (-u _printf_float) because some Saturn benchmarks print floats.
++if (LINKER STREQUAL "scratchpad")
++  target_link_options(chip-config PUBLIC -specs=nano.specs -Wl,-u,_printf_float)
++endif()
++
+ # Shuttle has no LBR CSR (0x401): keep glossy's trap vector from touching it, otherwise every
+ # trap re-traps inside trap_vector and recurses until the stack overwrites memory.
+ target_compile_definitions(chip-config PUBLIC -D GLOSSY_NO_LBR_CSR)
