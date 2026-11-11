@@ -12,6 +12,9 @@ WRITTEN BY US (Jonathan Lin, Penguin bring-up)
   zephyr/uart0.conf                      Kconfig: SiFive UART0 driver on, HTIF console off
   zephyr/shell/                          zephyr-shell-uart0.elf: empty main() + prj.conf (Zephyr's shell,
                                          serial backend in polling mode, trimmed to fit)
+  zephyr/shell-irq/prj.conf              zephyr-shell-irq-uart0.elf: the shell app (zephyr/shell) with this
+                                         prj.conf (interrupt-driven UART) instead of its own
+  zephyr/scratchpad-uart0-100mhz-irq.overlay  the scratchpad/UART0/100 MHz overlay + PLIC riscv,ndev = <2>
   zephyr/clock-100mhz.conf               Kconfig: mtime 100 kHz x divider 1000 = 100 MHz PBUS
 
 UPSTREAM, COPIED UNCHANGED (for reading; build from the repos)

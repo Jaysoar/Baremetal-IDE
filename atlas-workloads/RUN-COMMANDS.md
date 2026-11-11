@@ -46,6 +46,7 @@ openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloa
 openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf" -c "verify_image atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf" -c "resume 0x08000000" -c shutdown
 openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloads/bin/shmoo/shmoo-vec-softmax.elf" -c "verify_image atlas-workloads/bin/shmoo/shmoo-vec-softmax.elf" -c "resume 0x08000000" -c shutdown
 openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloads/bin/zephyr-shell-uart0.elf" -c "verify_image atlas-workloads/bin/zephyr-shell-uart0.elf" -c "resume 0x08000000" -c shutdown
+openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloads/bin/zephyr-shell-irq-uart0.elf" -c "verify_image atlas-workloads/bin/zephyr-shell-irq-uart0.elf" -c "resume 0x08000000" -c shutdown
 ```
 
 ## Clock patch per ELF (other frequencies)
@@ -91,6 +92,7 @@ openocd -f platform/atlas/atlas.cfg -c "reset halt" -c "load_image atlas-workloa
 | `atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf` | `mww 0x8005d10 HZ; mww 0x8005d14 0` |
 | `atlas-workloads/bin/shmoo/shmoo-vec-softmax.elf` | `mww 0x80091e8 HZ; mww 0x80091ec 0` |
 | `atlas-workloads/bin/zephyr-shell-uart0.elf` | `mww 0x8009a70 HZ` |
+| `atlas-workloads/bin/zephyr-shell-irq-uart0.elf` | `mww 0x8009bf8 HZ` |
 
 Example, 30 MHz:
 

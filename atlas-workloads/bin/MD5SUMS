@@ -1,5 +1,6 @@
 6078b383fa59fa0402a8bd2e804c02ca  baremetal-hello-uart0.elf
 9b7fe028da3c11173caa0924d6a89182  zephyr-hello-uart0.elf
+2cb028ec6349fdbc7d79e7bbbf2a2f87  zephyr-shell-irq-uart0.elf
 85330cd9f0ab2fe8d6486f0cc7ed8a84  zephyr-shell-uart0.elf
 f5c92432a58b4d7120489686d7dea086  saturn/vec-conditional.elf
 66e26ed577d3557cb1a4417b61c4fc30  saturn/vec-div-approx.elf

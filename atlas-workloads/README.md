@@ -31,6 +31,7 @@ If the console is garbled, the value written does not match the chip's actual PB
 |---|---|---|
 | `bin/zephyr-hello-uart0.elf` | Zephyr hello_world | 35,728 B |
 | `bin/zephyr-shell-uart0.elf` | Zephyr shell (`uart:~$`; `help`, `kernel uptime`, `kernel threads`, `device list`; Tab completion, history). UART polled every 10 ms, no interrupts | 58,608 B |
+| `bin/zephyr-shell-irq-uart0.elf` | the same shell with **interrupt-driven** UART input (UART0 = PLIC source 1; devicetree `riscv,ndev = <2>` so Zephyr's PLIC driver accepts it): echo per key instead of every 10 ms. First use of the UART interrupt on this chip | 59,184 B |
 | `bin/baremetal-hello-uart0.elf` | Baremetal-IDE hello_world | 30 KiB |
 | `bin/saturn/*.elf` | 32 Saturn vector correctness tests, unchanged (the ones that fit 64 KiB; 20 others do not). Results on Spike in `bin/SPIKE-RESULTS.txt` | 32-57 KiB |
 | `bin/shmoo/*.elf` | shmoo workloads: one unchanged Saturn test (sgemm-v2, softmax, log, mx-fma) looped, every result checked, ends with `SHMOO PASS` / `SHMOO FAIL` | 35-59 KiB |

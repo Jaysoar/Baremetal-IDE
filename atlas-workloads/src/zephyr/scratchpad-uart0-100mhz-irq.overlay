@@ -1,0 +1,7 @@
+/* penguin26 chip without DRAM: everything in the 64 KiB MBUS scratchpad, console on chip UART0 (no TSI host) */
+/ { chosen { zephyr,sram = &spad0; zephyr,console = &uart0; zephyr,shell-uart = &uart0; }; };
+/* 100 MHz PBUS: mtime = PBUS / 1000 = 100 kHz (must match CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC) */
+/ { cpus { timebase-frequency = <100000>; }; };
+/* UART0 interrupts: Zephyr's PLIC driver treats riscv,ndev as a count including source 0, so the
+ * one real source (UART = 1) needs ndev = 2 (absent sources read 0). See penguin.dtsi PLIC comment. */
+&plic { riscv,ndev = <2>; };

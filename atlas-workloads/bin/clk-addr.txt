@@ -37,3 +37,4 @@ shmoo-vec-mx-fma.elf	0x8005f28	64
 shmoo-vec-sgemm-v2.elf	0x8005d10	64
 shmoo-vec-softmax.elf	0x80091e8	64
 zephyr-shell-uart0.elf	0x8009a70	32
+zephyr-shell-irq-uart0.elf	0x8009bf8	32
