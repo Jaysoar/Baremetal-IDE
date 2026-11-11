@@ -1,0 +1,5 @@
+# name	shmoo_iters	shmoo_cycles	shmoo_report   (each a 64-bit value: write low word, then 0 to address+4)
+shmoo-vec-log.elf	0x8005b50	0x8005b58	0x8005b60
+shmoo-vec-mx-fma.elf	0x8005640	0x8005648	0x8005650
+shmoo-vec-sgemm-v2.elf	0x80058e0	0x80058e8	0x80058f0
+shmoo-vec-softmax.elf	0x8005f40	0x8005f48	0x8005f50

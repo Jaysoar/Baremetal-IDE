@@ -1,0 +1,32 @@
+vec-conditional  PASS
+vec-div-approx  PASS
+vec-dotprod  PASS
+vec-dropout  PASS
+vec-fdotprod  PASS
+vec-fft  PASS
+vec-log  PASS
+vec-mixed_width_mask  PASS
+vec-mx-axpy  TRAP (Spike lacks the instruction/device)
+vec-mx-bias-add  TRAP (Spike lacks the instruction/device)
+vec-mx-binary-large  TRAP (Spike lacks the instruction/device)
+vec-mx-binary  TRAP (Spike lacks the instruction/device)
+vec-mx-conv1d  PASS
+vec-mx-dotprod  PASS
+vec-mx-fmacc  TRAP (Spike lacks the instruction/device)
+vec-mx-fma  PASS
+vec-mx-gemv  TRAP (Spike lacks the instruction/device)
+vec-mx-l2norm  PASS
+vec-mx-masked-binary  PASS
+vec-mx-matmul  TRAP (Spike lacks the instruction/device)
+vec-mx-max-reduction  TRAP (Spike lacks the instruction/device)
+vec-mx-reduction-sum  TRAP (Spike lacks the instruction/device)
+vec-mx-rmsnorm  PASS
+vec-mx-scale  TRAP (Spike lacks the instruction/device)
+vec-mx-unary  PASS
+vec-optest  FAIL rc=56
+vec-sgemm-v2  PASS
+vec-softmax  PASS
+vec-square-root-approx  PASS
+vec-strlen  PASS
+vec-transpose-load  PASS
+vec-transpose-store  PASS
