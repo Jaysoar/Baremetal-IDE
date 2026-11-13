@@ -2,10 +2,10 @@
 # Load a scratchpad-only ELF into the penguin26 scratchpad over JTAG and start it, for a given PBUS clock.
 #
 #   ./load.sh <file.elf> <PBUS MHz> [iters] [cycles]
-#       e.g.  atlas-workloads/load.sh atlas-workloads/bin/saturn/vec-strlen.elf 50
-#             atlas-workloads/load.sh atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 1000 0     # exactly 1000 loops
-#             atlas-workloads/load.sh atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 0 0        # forever
-#             atlas-workloads/load.sh atlas-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 0 500000000 # 500M core cycles
+#       e.g.  penguin-workloads/load.sh penguin-workloads/bin/saturn/vec-strlen.elf 50
+#             penguin-workloads/load.sh penguin-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 1000 0     # exactly 1000 loops
+#             penguin-workloads/load.sh penguin-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 0 0        # forever
+#             penguin-workloads/load.sh penguin-workloads/bin/shmoo/shmoo-vec-sgemm-v2.elf 100 0 500000000 # 500M core cycles
 #   [iters] [cycles] are for shmoo ELFs only (0 = no limit); left out = the built-in default
 #   (iters 0, cycles 200,000,000). Addresses in bin/shmoo/SHMOO-CONTROL.txt.
 #
@@ -16,7 +16,7 @@
 #   Baremetal-IDE: glossy's uint64_t sys_clk_freq; Zephyr: uart_sifive_dev_cfg_0.sys_clk_freq (uint32).
 # Read the chip UART (the board FTDI's second port) at 115200 8N1.
 # Set OPENOCD to your OpenOCD binary if it is not on PATH (it needs the ftdi driver).
-# Set OPENOCD_CFG to use another config, default: platform/atlas/atlas.cfg of this repo
+# Set OPENOCD_CFG to use another config, default: platform/penguin/penguin.cfg of this repo
 # (it ends with "init", so the commands below need no -c init).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -37,7 +37,7 @@ if [ $# -ge 3 ]; then
   fi
 fi
 echo "loading $name, PBUS ${mhz} MHz -> clock variable @ $addr = $hz${3:+, iters=$3}${4:+, cycles=$4}"
-"${OPENOCD:-openocd}" -f "${OPENOCD_CFG:-$here/../platform/atlas/atlas.cfg}" \
+"${OPENOCD:-openocd}" -f "${OPENOCD_CFG:-$here/../platform/penguin/penguin.cfg}" \
   -c "reset halt" \
   -c "load_image $elf" -c "verify_image $elf" \
   -c "$patch" \

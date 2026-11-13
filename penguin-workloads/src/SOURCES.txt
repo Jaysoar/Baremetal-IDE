@@ -26,7 +26,7 @@ UPSTREAM, COPIED UNCHANGED (for reading; build from the repos)
                                          printstr, trap -> exit(1337) for the Saturn tests)
   zephyr/hello_world/                    Zephyr samples/hello_world, fork commit 852bb170cc5
   Board + SoC support for the Zephyr ELF: pandabon/zephyr-penguin (board chipyard_penguin/penguin).
-  OpenOCD config: platform/atlas/atlas.cfg of this repo.
+  OpenOCD config: platform/penguin/penguin.cfg of this repo.
 
 HOW THE ELFs WERE BUILT
   Toolchains: Baremetal-IDE: riscv64-unknown-elf-gcc 13.2.0 (chipyard riscv-tools);

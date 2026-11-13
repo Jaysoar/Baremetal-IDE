@@ -1,24 +1,24 @@
-# Atlas workloads (prebuilt, scratchpad only)
+# Penguin workloads (prebuilt, scratchpad only)
 
-Prebuilt programs for the Atlas test chip (penguin26, `EE290TapeoutConfig`) on its board without the
+Prebuilt programs for the Penguin test chip (penguin26, `EE290TapeoutConfig`) on its board without the
 bring-up FPGA: JTAG + UART0 only, no DRAM. Every ELF is linked to run from the 64 KiB scratchpad at
 `0x0800_0000`, is built for a **100 MHz** PBUS, prints on UART0 at 115200, and loads with
-`platform/atlas/atlas.cfg` the same way as `lab/d03` (see `platform/atlas/README.md`).
+`platform/penguin/penguin.cfg` the same way as its own `app/` (see `platform/penguin/README.md`).
 
-**Status:** checked on Spike only (scratchpad-only memory map). None of these has run on the chip yet.
+**Status:** the Zephyr shell has printed on the chip at 100 MHz (typed input is laggy, not yet understood). Everything else is checked on Spike only (scratchpad-only memory map).
 
 ## Run one
 
 ```sh
 # from the repository root; console in another terminal: screen /dev/ttyUSB1 115200
-openocd -f platform/atlas/atlas.cfg -c "reset halt" \
-        -c "load_image atlas-workloads/bin/zephyr-hello-uart0.elf" \
-        -c "verify_image atlas-workloads/bin/zephyr-hello-uart0.elf" \
+openocd -f platform/penguin/penguin.cfg -c "reset halt" \
+        -c "load_image penguin-workloads/bin/zephyr-hello-uart0.elf" \
+        -c "verify_image penguin-workloads/bin/zephyr-hello-uart0.elf" \
         -c "resume 0x08000000" -c shutdown
 ```
 
 Every command, the clock patch for other frequencies and the shmoo loop settings:
-[RUN-COMMANDS.md](RUN-COMMANDS.md). Or use `atlas-workloads/load.sh <elf> <MHz> [iters] [cycles]`.
+[RUN-COMMANDS.md](RUN-COMMANDS.md). Or use `penguin-workloads/load.sh <elf> <MHz> [iters] [cycles]`.
 
 **Other clock frequencies, no rebuild:** each program computes its UART divisor at boot from a clock
 value in its own RAM. Writing the real clock there with `mww` after `load_image` and before `resume`
