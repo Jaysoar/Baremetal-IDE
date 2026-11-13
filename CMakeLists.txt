@@ -130,9 +130,17 @@ endif()
 
 add_executable(app
   app/src/main.c
+  app/src/data.S
 )
 
 target_include_directories(app PUBLIC app/include)
+
+# The shmoo test in app/ uses Saturn's vector extensions, and has to fit in
+# Penguin's 64 KiB scratchpad, which needs newlib-nano.
+target_compile_options(app PRIVATE
+  -march=rv64gcv_zfh_zvfh -O2 -std=gnu99 -fno-common -fno-builtin-printf
+)
+target_link_options(app PRIVATE -specs=nano.specs)
 
 #################################
 # Dependencies
