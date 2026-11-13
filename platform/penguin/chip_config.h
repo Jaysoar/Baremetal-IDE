@@ -14,11 +14,12 @@ extern "C" {
 // ================================
 //  System Clock
 // ================================
-// pbus clock in Hz, which clocks the UART. The chip config assumes 500 MHz,
-// but on the bench the clock input runs at 30 MHz.
+// Default SoC clock in Hz (pbus, which also clocks the UART). It only sets the
+// starting value of glossy's sys_clk_freq; scripts/shmoo/run.sh overwrites that
+// over JTAG with the real frequency. The chip config assumes 500 MHz.
 #define SYS_CLK_FREQ   100000000
 
-// CLINT time base frequency in Hz (pbus / 1000; 500 kHz at the nominal 500 MHz)
+// CLINT time base frequency in Hz (pbus / 1000). Only used by sleep()/msleep()/usleep().
 #define MTIME_FREQ     100000
 
 
