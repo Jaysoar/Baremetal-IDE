@@ -133,8 +133,14 @@ static int atlas_quiet(atlas_host *h) {
   atlas_host_result r = atlas_wait_counted(h, 0);
   return r == ATLAS_HOST_OK ? Q_OK : (r == ATLAS_HOST_TIMEOUT || r == ATLAS_HOST_BUSY) ? Q_BUSY : Q_FAULT;
 }
-static int atlas_begin(atlas_host *h, const stress_program *P) {
+__attribute__((unused)) static int atlas_begin(atlas_host *h, const stress_program *P) {
   if (atlas_host_load(h, P->program, P->words) != ATLAS_HOST_OK) return R_LOAD;
+  atlas_host_buffer b = {P->base, P->window, ATLAS_HOST_DEVICE_READ_WRITE};
+  stress_launch_t0 = cycles();
+  return atlas_host_start(h, &b, 1) == ATLAS_HOST_OK ? R_OK : R_START;
+}
+/* atlas_begin without the IMEM load, for a program already resident (mxu-stress loads once, launches many times). */
+__attribute__((unused)) static int atlas_launch(atlas_host *h, const stress_program *P) {
   atlas_host_buffer b = {P->base, P->window, ATLAS_HOST_DEVICE_READ_WRITE};
   stress_launch_t0 = cycles();
   return atlas_host_start(h, &b, 1) == ATLAS_HOST_OK ? R_OK : R_START;
