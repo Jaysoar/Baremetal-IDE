@@ -10,11 +10,11 @@ programs from this repo on it.
 ```sh
 # build (from the repo root)
 cmake -S . -B build -D CMAKE_BUILD_TYPE=Debug -D CMAKE_TOOLCHAIN_FILE=./riscv-gcc.cmake -D CHIP=penguin
-cmake --build build --target app
+cmake --build build --target vec-mx-matmul
 
 # reset the chip, load and run
 openocd -f platform/penguin/penguin.cfg -c "reset halt" \
-        -c "load_image build/app.elf" -c "verify_image build/app.elf" \
+        -c "load_image build/vec-mx-matmul.elf" -c "verify_image build/vec-mx-matmul.elf" \
         -c "resume 0x08000000" -c shutdown
 
 # watch the UART (linux)
@@ -29,9 +29,9 @@ then `target extended-remote localhost:3333`. The telnet console is on
 port 4444.
 
 ## Varying the Clock Frequency
-One needs to first edit the `SYS_CLK_FREQ` and `MTIME_FREQ` in `platform/penguin/chip_config.h`. Then rerun `cmake --build build --target app`. This recompiles such that the new frequency is reflected in the program. 
+One needs to first edit the `SYS_CLK_FREQ` and `MTIME_FREQ` in `platform/penguin/chip_config.h`. Then rerun `cmake --build build --target vec-mx-matmul`. This recompiles such that the new frequency is reflected in the program. 
 
-The shmoo test in `app/` doesn't need a rebuild: `scripts/shmoo/run.sh <clk_hz> <seconds>` loads `build/app.elf`, sets glossy's `sys_clk_freq` (which sets the UART baud divisor) and the run time over JTAG, and starts it. It prints `All tests passed` or `Test failed` on UART0 at 115200 baud.
+The shmoo test in `apps/vec-mx-matmul/` doesn't need a rebuild: `scripts/shmoo/run.sh <clk_hz> <seconds>` loads `build/vec-mx-matmul.elf`, sets glossy's `sys_clk_freq` (which sets the UART baud divisor) and the run time over JTAG, and starts it. It prints `All tests passed` or `Test failed` on UART0 at 115200 baud.
 
 ## Hardware setup
 

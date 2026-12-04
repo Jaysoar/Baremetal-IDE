@@ -4,7 +4,7 @@
 # Usage: scripts/shmoo/run.sh <clk_hz> <seconds> [elf]
 #   clk_hz   actual SoC clock frequency; sets the UART baud divisor and the cycle count
 #   seconds  how long the test loops before printing its result (0 = one pass)
-#   elf      default: build/app.elf
+#   elf      default: build/vec-mx-matmul.elf
 #
 # The ELF must define sys_clk_freq (glossy) and seconds (in .data). The result
 # ("All tests passed" or "Test failed") arrives on UART0 at 115200 baud.
@@ -12,7 +12,7 @@ set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 CLK=$1
 SECS=$2
-ELF=${3:-$REPO/build/app.elf}
+ELF=${3:-$REPO/build/vec-mx-matmul.elf}
 
 if [ -z "$CLK" ] || [ -z "$SECS" ]; then
   sed -n '4,7p' "$0"; exit 1

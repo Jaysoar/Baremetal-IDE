@@ -26,7 +26,7 @@ Please refer to the [Tutorial Website](https://ucb-bar.gitbook.io/chipyard/barem
 
 ```bash
 cmake -S ./ -B ./build/ -D CMAKE_BUILD_TYPE=Debug -D CMAKE_TOOLCHAIN_FILE=./riscv-gcc.cmake
-cmake --build ./build/ --target app
+cmake --build ./build/ --target vec-mx-matmul
 ```
 
 ### Compiling for FE310
