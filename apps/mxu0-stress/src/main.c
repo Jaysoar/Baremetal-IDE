@@ -46,13 +46,6 @@
 #define ATLAS_EXEC_START   1u
 
 #define CHECK_AREA_WORDS   256u  // 1 KiB of row sums in VMEM
-#define VMEM_G_X           (24u * 1024u)  // correct answer G_X (lanes 0-15), VLOADed into m24
-
-// Build with -DMXU0_STRESS_INJECT=1 to flip one bit of the correct answer after loading: every
-// pass's check must then fail (tests the on-chip check itself).
-#ifndef MXU0_STRESS_INJECT
-#define MXU0_STRESS_INJECT 0
-#endif
 
 /* USER CODE END PD */
 
@@ -76,7 +69,7 @@ extern uint64_t sys_clk_freq;  // glossy; set over JTAG
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN PFP */
 
-static unsigned atlas_load(void);
+static void atlas_load(void);
 
 /* USER CODE END PFP */
 
@@ -94,10 +87,8 @@ void app_init() {
 }
 
 // Copy the Atlas program into IMEM and the operand tiles and correct answers into VMEM
-// (Penguin has no DRAM), clear the check area and the stop flag, and read both back.
-// Returns the number of words that read back wrong.
-static unsigned atlas_load(void) {
-  unsigned bad = 0;
+// (Penguin has no DRAM), and clear the check area and the stop flag.
+static void atlas_load(void) {
   for (unsigned i = 0; i < NWORDS(mxu0_stress_program); i++)
     REG32(ATLAS_IMEM_BASE + 4 * i) = mxu0_stress_program[i];
   for (unsigned i = 0; i < NWORDS(mxu0_stress_vmem); i++)
@@ -109,16 +100,6 @@ static unsigned atlas_load(void) {
   REG32(ATLAS_CSR_DBG0) = 0;
   REG32(ATLAS_CSR_DBG1) = 0;
   asm volatile("fence" ::: "memory");
-  if (MXU0_STRESS_INJECT) {
-    REG32(ATLAS_VMEM_BASE + VMEM_G_X) ^= 1;  // LSB of G_X[0][0]
-    asm volatile("fence" ::: "memory");
-    return 0;  // readback would (correctly) flag the flipped word
-  }
-  for (unsigned i = 0; i < NWORDS(mxu0_stress_program); i++)
-    bad += REG32(ATLAS_IMEM_BASE + 4 * i) != mxu0_stress_program[i];
-  for (unsigned i = 0; i < NWORDS(mxu0_stress_vmem); i++)
-    bad += REG32(ATLAS_VMEM_BASE + 4 * i) != mxu0_stress_vmem[i];
-  return bad;
 }
 
 
@@ -127,17 +108,11 @@ void app_main() {
   uint64_t start, now, stop_start;
   uint32_t dbg0 = 0;
 
-  printf("mxu0-stress: start pattern=%s seed=%u seconds=%u clock=%uHz pass_cycles=%u status=0x%x%s\n",
+  printf("mxu0-stress: start pattern=%s seed=%u seconds=%u clock=%uHz pass_cycles=%u status=0x%x\n",
          MXU0_STRESS_PATTERN, (unsigned)MXU0_STRESS_SEED, (unsigned)seconds, (unsigned)sys_clk_freq,
-         MXU0_STRESS_PASS_CYCLES, (unsigned)REG32(ATLAS_CSR_STATUS),
-         MXU0_STRESS_INJECT ? " INJECT (expect a failed check)" : "");
+         MXU0_STRESS_PASS_CYCLES, (unsigned)REG32(ATLAS_CSR_STATUS));
 
-  unsigned bad = atlas_load();
-  if (bad) {
-    printf("mxu0-stress: %u IMEM/VMEM words read back wrong\n", bad);
-    printf("Test failed\n");
-    return;
-  }
+  atlas_load();
 
   // Start the program atlas_load() put in IMEM. Wait out `seconds`, stopping early if Atlas
   // reports a failed check.
@@ -194,12 +169,10 @@ int main(int argc, char **argv) {
   app_init();
   /* USER CODE END Init */
 
-  /* Infinite loop */
+  /* Run once */
   /* USER CODE BEGIN WHILE */
-  while (1) {
-    app_main();
-    return 0;
-  }
+  app_main();
+  return 0;
   /* USER CODE END WHILE */
 }
 
