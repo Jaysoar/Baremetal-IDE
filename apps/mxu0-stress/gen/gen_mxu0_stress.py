@@ -27,6 +27,8 @@ starts Atlas, and sets a stop flag in VMEM once `seconds` have elapsed. Atlas th
 checks the last pass and reports through its DBG CSRs:
     DBG0 = 1 pass / 2 fail, DBG1 = number of passes checked (on a fail: passes before the failure,
     give or take one).
+Atlas has no interrupt line to the CPU, so after writing DBG0 it DMAs a 1 into CLINT msip (hart 0)
+to wake the CPU, which sleeps in wfi meanwhile.
 
 Outputs (committed, so the lab build needs neither this script nor chipyard):
     gen/mxu0_stress.S              the scheduled Atlas assembly, cycle-annotated
@@ -67,7 +69,9 @@ N_INPUT_MREGS = 28          # m0-m27 are VLOADed from VMEM tiles 0-27 (tile i ->
 VMEM_CHECK = 0x7000         # 1 KiB: VSTOREd row sums of each pass's check
 VMEM_FLAG = 0x7400          # host writes nonzero to stop
 VMEM_PROGRESS = 0x7404      # Atlas writes the pass count each pass (liveness)
-VMEM_BYTES = 0x7408
+VMEM_MSIP = 0x7420          # 32 B the host fills with {1, 0, ...}: DMAed to CLINT msip to wake the CPU
+VMEM_BYTES = 0x7440
+CLINT_MSIP = 0x02000000     # hart 0's msip; Atlas DMA addresses are {dma.base = 0, x[rd]}
 
 # ---------------------------------------------------------------------------------------------
 # Timing rules. MXU0: SystolicArraySequencer.scala and perf_mm_mxu0_64x64x128.S. VPU, VSTORE and
@@ -343,7 +347,11 @@ def build_program():
             f"    LI x10, {VMEM_CHECK:#x}                # check area, byte address (LW)",
             f"    LI x11, {VMEM_FLAG:#x}                 # stop flag (+4: progress word)",
             "    ADDI x20, x0, 0                   # OR of every check word: nonzero = fail",
-            "    ADDI x22, x0, 0                   # passes checked"]
+            "    ADDI x22, x0, 0                   # passes checked",
+            f"    LI x12, {CLINT_MSIP:#x}            # CLINT msip (hart 0)",
+            f"    LI x13, {VMEM_MSIP // 4:#x}                # msip data, VMEM word address",
+            "    ADDI x14, x0, 32                  # DMA size: one 32 B beat",
+            "    DMA.CONFIG x0, 0                  # dma.base = 0: DMA addresses are plain SoC addresses"]
     # The body's first ORs read loads issued at the end of the previous iteration: start at 0.
     asm += [f"    ADDI {r}, x0, 0" for r in ("x5", "x6", "x7", "x8")]
     for i in range(N_INPUT_MREGS):
@@ -386,6 +394,8 @@ def build_program():
     t = epi.place(t + 1, "CSRW x22, 0xC11", "DBG1 = passes checked")
     t = epi.place(t + 1, "ADDI x1, x0, 1")
     t = epi.place(t + 1, "CSRRW x0, 0xC10, x1", "DBG0 = 1: pass")
+    t = epi.place(t + 1, "DMA.STORE x12, x13, x14, 0", "raise msip: wake the CPU")
+    t = epi.place(t + 1, "DMA.WAIT 0")
     t = epi.place(t + 1, "ECALL")
     asm += ["", "# ---- epilogue (host set the stop flag): pop and check the last pass ----"] + epi.lines(t + 1)
 
@@ -394,6 +404,8 @@ def build_program():
             "    ADDI x1, x0, 2",
             "    DELAY 400                         # let MXU0/VPU/LSU drain",
             "    CSRRW x0, 0xC10, x1               # DBG0 = 2: fail",
+            "    DMA.STORE x12, x13, x14, 0        # raise msip: wake the CPU",
+            "    DMA.WAIT 0",
             "    ECALL"]
     return asm
 
@@ -482,6 +494,7 @@ def main():
          f"#define MXU0_STRESS_VMEM_CHECK      0x{VMEM_CHECK:x}u     // 1 KiB: row sums of each pass's check",
          f"#define MXU0_STRESS_VMEM_FLAG       0x{VMEM_FLAG:x}u     // nonzero: Atlas finishes the pass and stops",
          f"#define MXU0_STRESS_VMEM_PROGRESS   0x{VMEM_PROGRESS:x}u     // passes checked so far",
+         f"#define MXU0_STRESS_VMEM_MSIP       0x{VMEM_MSIP:x}u     // 32 B {{1, 0, ...}}: Atlas DMAs it to CLINT msip when done",
          "",
          "/* USER CODE END Private defines */",
          "",

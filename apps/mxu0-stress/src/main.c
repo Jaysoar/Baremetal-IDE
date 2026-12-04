@@ -20,6 +20,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "chip_config.h"
+#include "rocketcore.h"
 #include "mxu0_stress_gen.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -46,6 +47,9 @@
 #define ATLAS_EXEC_START   1u
 
 #define CHECK_AREA_WORDS   256u  // 1 KiB of row sums in VMEM
+#define MSIP_DATA_WORDS    8u    // 32 B DMAed to CLINT msip: {1, 0, ..., 0}
+#define MIP_WAKE           (MIE_MSIE_MSK | MIE_MTIE_MSK)  // same bit positions in mip
+#define MSTATUS_MIE        (1u << 3)
 
 /* USER CODE END PD */
 
@@ -70,6 +74,7 @@ extern uint64_t sys_clk_freq;  // glossy; set over JTAG
 /* USER CODE BEGIN PFP */
 
 static void atlas_load(void);
+static int sleep_until_woken(uint64_t ticks);
 
 /* USER CODE END PFP */
 
@@ -97,15 +102,30 @@ static void atlas_load(void) {
     REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_CHECK + 4 * i) = 0;
   REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_FLAG) = 0;
   REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_PROGRESS) = 0;
+  for (unsigned i = 0; i < MSIP_DATA_WORDS; i++)
+    REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_MSIP + 4 * i) = i == 0;
   REG32(ATLAS_CSR_DBG0) = 0;
   REG32(ATLAS_CSR_DBG1) = 0;
   asm volatile("fence" ::: "memory");
 }
 
+// Sleep until Atlas raises msip (returns 1) or `ticks` of mtime pass (returns 0).
+static int sleep_until_woken(uint64_t ticks) {
+  uint64_t target = clint_get_time(CLINT) + ticks;
+  clint_set_timer_interrupt_target(CLINT, 0, target);
+  while (1) {
+    if (READ_CSR("mip") & MIE_MSIE_MSK)
+      return 1;
+    if (clint_get_time(CLINT) >= target)
+      return 0;
+    asm volatile("wfi");
+  }
+}
+
 
 
 void app_main() {
-  uint64_t start, now, stop_start;
+  uint64_t mtime_start, mtime_elapsed;
   uint32_t dbg0 = 0;
 
   printf("mxu0-stress: start pattern=%s seed=%u seconds=%u clock=%uHz pass_cycles=%u status=0x%x\n",
@@ -114,31 +134,40 @@ void app_main() {
 
   atlas_load();
 
-  // Start the program atlas_load() put in IMEM. Wait out `seconds`, stopping early if Atlas
-  // reports a failed check.
+  // mtime ticks at the SoC clock / 1000 (chip_config.h's MTIME_FREQ).
+  uint64_t ticks_per_s = sys_clk_freq / 1000;
+  CLEAR_CSR_BITS("mstatus", MSTATUS_MIE);
+  clint_clear_software_interrupt(CLINT, 0);
+  SET_CSR_BITS("mie", MIP_WAKE);
+
+  // Start the program atlas_load() put in IMEM, then sleep for `seconds`. Atlas only wakes the
+  // CPU early if a check fails.
   REG32(ATLAS_CSR_EXEC) = ATLAS_EXEC_START;
   asm volatile("fence" ::: "memory");
-  asm volatile("rdcycle %0" : "=r"(start));
-  do {
-    dbg0 = REG32(ATLAS_CSR_DBG0);
-    asm volatile("rdcycle %0" : "=r"(now));
-  } while (!dbg0 && now - start < seconds * sys_clk_freq);
+  mtime_start = clint_get_time(CLINT);
+  int msip = sleep_until_woken(seconds * ticks_per_s);
 
-  // Set the stop flag: Atlas pops and checks the last pass (~600 cycles), then writes DBG0.
-  // The 0.1 s limit only matters if Atlas has hung.
-  REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_FLAG) = 1;
-  asm volatile("fence" ::: "memory");
-  asm volatile("rdcycle %0" : "=r"(stop_start));
-  do {
-    dbg0 = REG32(ATLAS_CSR_DBG0);
-    asm volatile("rdcycle %0" : "=r"(now));
-  } while (!dbg0 && now - stop_start < sys_clk_freq / 10);
+  // Unless Atlas already finished, set the stop flag: Atlas pops and checks the last pass
+  // (~600 cycles), writes DBG0 and raises msip. The 0.1 s timeout only matters if Atlas has hung.
+  int stopped_early = msip;
+  if (!msip) {
+    REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_FLAG) = 1;
+    asm volatile("fence" ::: "memory");
+    msip = sleep_until_woken(ticks_per_s / 10);
+  }
+  mtime_elapsed = clint_get_time(CLINT) - mtime_start;
+  dbg0 = REG32(ATLAS_CSR_DBG0);
+  CLEAR_CSR_BITS("mie", MIP_WAKE);
+  clint_clear_software_interrupt(CLINT, 0);
+  clint_set_timer_interrupt_target(CLINT, 0, UINT64_MAX);
 
-  // If Atlas runs at the CPU's clock, passes ~= elapsed cycles / pass length.
-  printf("mxu0-stress: dbg0=%u passes=%u progress=%u status=0x%x elapsed=%ums expected_passes~%u\n",
+  // mtime ticks every 1000 SoC cycles, so passes ~= ticks * 1000 / pass length if Atlas runs at
+  // the SoC clock. (rdcycle doesn't count while the core sleeps in wfi.)
+  printf("mxu0-stress: dbg0=%u passes=%u progress=%u status=0x%x stopped_early=%d msip=%d elapsed=%ums expected_passes~%u\n",
          (unsigned)dbg0, (unsigned)REG32(ATLAS_CSR_DBG1),
          (unsigned)REG32(ATLAS_VMEM_BASE + MXU0_STRESS_VMEM_PROGRESS), (unsigned)REG32(ATLAS_CSR_STATUS),
-         (unsigned)((now - start) / (sys_clk_freq / 1000)), (unsigned)((now - start) / MXU0_STRESS_PASS_CYCLES));
+         stopped_early, msip, (unsigned)(mtime_elapsed * 1000 / ticks_per_s),
+         (unsigned)(mtime_elapsed * 1000 / MXU0_STRESS_PASS_CYCLES));
 
   if (dbg0 == 1 && REG32(ATLAS_CSR_DBG1) > 0) {
     printf("All tests passed\n");
@@ -169,11 +198,9 @@ int main(int argc, char **argv) {
   app_init();
   /* USER CODE END Init */
 
-  /* Run once */
-  /* USER CODE BEGIN WHILE */
+  /* USER CODE BEGIN */
   app_main();
-  return 0;
-  /* USER CODE END WHILE */
+  /* USER CODE END */
 }
 
 /*

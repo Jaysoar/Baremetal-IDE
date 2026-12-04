@@ -8,6 +8,10 @@
     LI x11, 0x7400                 # stop flag (+4: progress word)
     ADDI x20, x0, 0                   # OR of every check word: nonzero = fail
     ADDI x22, x0, 0                   # passes checked
+    LI x12, 0x2000000            # CLINT msip (hart 0)
+    LI x13, 0x1d08                # msip data, VMEM word address
+    ADDI x14, x0, 32                  # DMA size: one 32 B beat
+    DMA.CONFIG x0, 0                  # dma.base = 0: DMA addresses are plain SoC addresses
     ADDI x5, x0, 0
     ADDI x6, x0, 0
     ADDI x7, x0, 0
@@ -415,7 +419,9 @@ loop:
     CSRW x22, 0xC11                   # c435 DBG1 = passes checked
     ADDI x1, x0, 1                    # c436
     CSRRW x0, 0xC10, x1               # c437 DBG0 = 1: pass
-    ECALL                             # c438
+    DMA.STORE x12, x13, x14, 0        # c438 raise msip: wake the CPU
+    DMA.WAIT 0                        # c439
+    ECALL                             # c440
 
 # ---- a check failed: report and stop ----
 fail:
@@ -423,4 +429,6 @@ fail:
     ADDI x1, x0, 2
     DELAY 400                         # let MXU0/VPU/LSU drain
     CSRRW x0, 0xC10, x1               # DBG0 = 2: fail
+    DMA.STORE x12, x13, x14, 0        # raise msip: wake the CPU
+    DMA.WAIT 0
     ECALL
