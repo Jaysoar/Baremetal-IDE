@@ -18,7 +18,9 @@ if [ -z "$CLK" ] || [ -z "$SECS" ]; then
   sed -n '4,7p' "$0"; exit 1
 fi
 
-addr() { riscv64-unknown-elf-nm "$ELF" | awk -v s="$1" '$3==s {print "0x"$1}'; }
+# The system nm reads RISC-V ELFs too (riscv64-unknown-elf-nm isn't on PATH on bwrc-lab02).
+NM=$(command -v riscv64-unknown-elf-nm || command -v nm)
+addr() { "$NM" "$ELF" | awk -v s="$1" '$3==s {print "0x"$1}'; }
 
 FA=$(addr sys_clk_freq)
 SA=$(addr seconds)
